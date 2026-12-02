@@ -19,6 +19,7 @@ import java.util.*;
 public class EntityRoomCheckService extends BukkitRunnable {
     private int spawnCount;
     private final CornerData.Corner room;
+    private final int round;
     public int ticks;
     public int next_spawn;
     public final World world;
@@ -27,6 +28,7 @@ public class EntityRoomCheckService extends BukkitRunnable {
     public EntityRoomCheckService(CornerData.Corner corner, int spawnCount, World world, List<Class<? extends Mob>> spawn_types){
         room = corner;
         this.spawnCount = spawnCount;
+        this.round = ToolClass.round;
         this.ticks = 0;
         Random random = new Random();
         int max,min;
@@ -41,7 +43,7 @@ public class EntityRoomCheckService extends BukkitRunnable {
 
     @Override
     public void run() {
-        if(!ToolClass.gaming){
+        if(!ToolClass.gaming || round != ToolClass.round){
             cancel();
             return;
         }

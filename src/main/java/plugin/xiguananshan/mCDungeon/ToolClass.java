@@ -4,16 +4,7 @@ import com.jeff_media.morepersistentdatatypes.DataType;
 import java.time.Duration;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Random;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,24 +42,22 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.structure.Structure;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 import plugin.xiguananshan.mCDungeon.activity.LiveShop;
 import plugin.xiguananshan.mCDungeon.boss.CommandBlockService;
+import plugin.xiguananshan.mCDungeon.boss.FlameKnightService;
+import plugin.xiguananshan.mCDungeon.boss.LavaKingService;
 import plugin.xiguananshan.mCDungeon.boss.ZombieKingService;
 import plugin.xiguananshan.mCDungeon.data.*;
 import plugin.xiguananshan.mCDungeon.enums.CrossStructureType;
 import plugin.xiguananshan.mCDungeon.enums.DamageType;
 import plugin.xiguananshan.mCDungeon.events.GunShotEvent;
-import plugin.xiguananshan.mCDungeon.ticks.BossRoomLabelService;
-import plugin.xiguananshan.mCDungeon.ticks.DamageTextTick;
-import plugin.xiguananshan.mCDungeon.ticks.PlayerGunService;
-import plugin.xiguananshan.mCDungeon.ticks.PlayerLightningGunService;
-import plugin.xiguananshan.mCDungeon.ticks.PlayerRockDefenceTickTimer;
-import plugin.xiguananshan.mCDungeon.ticks.PlayerSkillService;
-import plugin.xiguananshan.mCDungeon.ticks.SeedLightningTickTimer;
+import plugin.xiguananshan.mCDungeon.ticks.*;
 
 public class ToolClass {
    public static MCDungeon PLUGIN = MCDungeon.getPlugin(MCDungeon.class);
@@ -93,6 +82,12 @@ public class ToolClass {
    public static ItemStack ExplodeExpress;
    public static ItemStack SuperManPotion;
    public static ItemStack SuperManPotionPro;
+   public static ItemStack IronSword;
+   public static ItemStack SmallHealth;
+   public static ItemStack MidHealth;
+   public static ItemStack BigHealth;
+   public static ItemStack DeathHoe;
+   public static ItemStack UnStableDiamond;
    public static Map<ItemStack, Float> itemPool;
    public static Map<UUID, Long> Shoot_timer;
    public static Map<UUID, DamageType> typeMap;
@@ -132,6 +127,7 @@ public class ToolClass {
    public static CornerData EntityRoomData;
    public static Map<UUID, Long> sword_tick;
    public static CornerData LiveCrossRoom;
+   public static CornerData CrossRoomData;
    public static Map<UUID, ActivityRequest> requestMap;
    public static Map<DamageType, Color> typeColorMap;
    public static Map<DamageType, String> typeNameMap;
@@ -142,6 +138,7 @@ public class ToolClass {
    public static Map<UUID, DataModify> modifyMap;
    public static HashSet<UUID> modified;
    public static HashSet<UUID> died_players;
+   public static HashSet<UUID> next_players;
    public static HashMap<UUID,Location> un_relief_players;
    public static CornerData.Corner BossDoor;
    public static boolean isIceBow(ItemStack stack) {
@@ -466,8 +463,33 @@ public class ToolClass {
    public static void GenerateMap(List<Player> players, int type) {
       EntityRoomData = new CornerData();
       LiveCrossRoom = new CornerData();
-      if (type == 1) {
-         game_players.clear();
+      CrossRoomData = new CornerData();
+      switch (type){
+         case 1->{
+            CROSS_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("cross_north"));
+            CROSS_ROOM_1_2 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("cross_east"));
+            ACTIVITY_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("activite_room"));
+            BOSS_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("boss_room"));
+            START_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("start_room"));
+            CENTER_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("center_room"));
+            CENTER_ROOM_1_2 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("center_room1"));
+            SHOP_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("shop_room"));
+            Box_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("box_room"));
+            ANCIENT_POOL = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("ancient_pool"));
+         }
+         case 2->{
+            CROSS_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_cross_north"));
+            CROSS_ROOM_1_2 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_cross_east"));
+            ACTIVITY_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_activity_room"));
+            BOSS_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_boss_room"));
+            START_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_start_room"));
+            CENTER_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_center_room"));
+            CENTER_ROOM_1_2 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_center_room1"));
+            SHOP_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_shop_room"));
+            Box_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("1_box_room"));
+            ANCIENT_POOL = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("ancient_pool"));
+         }
+      }
          Title title = Title.title(Component.text("正在生成地图", NamedTextColor.YELLOW), Component.text().build(), Times.times(Duration.ofMillis(500L), Duration.ofMillis(2000L), Duration.ofMillis(500L)));
 
          for(Player player : players) {
@@ -561,6 +583,7 @@ public class ToolClass {
 
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   CROSS_ROOM_1_2.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                  CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   if (rooms.contains(location)) {
                      break;
@@ -610,6 +633,7 @@ public class ToolClass {
 
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   CROSS_ROOM_1_2.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                  CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   if (rooms.contains(location)) {
                      break;
@@ -659,6 +683,7 @@ public class ToolClass {
 
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   CROSS_ROOM_1_1.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                  CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   if (rooms.contains(location)) {
                      break;
@@ -708,6 +733,7 @@ public class ToolClass {
 
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   CROSS_ROOM_1_1.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                  CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                   if (!rooms.contains(location)) {
                      rooms.add(location);
@@ -765,6 +791,8 @@ public class ToolClass {
 
                         recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                         CROSS_ROOM_1_2.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                        CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
+
                         recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                         if (!rooms.contains(location)) {
                            rooms.add(location);
@@ -790,6 +818,8 @@ public class ToolClass {
 
                         recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                         CROSS_ROOM_1_2.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                        CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
+
                         recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                         if (!rooms.contains(location)) {
                            rooms.add(location);
@@ -815,6 +845,8 @@ public class ToolClass {
 
                         recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                         CROSS_ROOM_1_1.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                        CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
+
                         recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                         if (!rooms.contains(location)) {
                            rooms.add(location);
@@ -837,6 +869,7 @@ public class ToolClass {
                         if (!isMainRoomProtected(location) && (!isMainRoomCorridorAdjacent(l.l) || l.l.getBlockX() == 30 && l.l.getBlockZ() == 0 && l.type == CrossStructureType.XA)) {
                            recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                            CROSS_ROOM_1_1.place(l.l, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                           CrossRoomData.corners.add(new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                            recordCorner(data, new CornerData.Corner(l.l.getBlockX(), l.l.getBlockY(), l.l.getBlockZ(), l.l.getBlockX() + 29, l.l.getBlockY() + 5, l.l.getBlockZ() + 29));
                            if (!rooms.contains(location)) {
                               rooms.add(location);
@@ -879,9 +912,13 @@ public class ToolClass {
                                  if (crossType != CrossStructureType.XA && crossType != CrossStructureType.XR) {
                                     recordCorner(data, corridorCorner);
                                     CROSS_ROOM_1_1.place(corridorLoc, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                                    CrossRoomData.corners.add(new CornerData.Corner(corridorLoc.getBlockX(), corridorLoc.getBlockY(), corridorLoc.getBlockZ(), corridorLoc.getBlockX() + 29, corridorLoc.getBlockY() + 5, corridorLoc.getBlockZ() + 29));
+
                                  } else {
                                     recordCorner(data, corridorCorner);
                                     CROSS_ROOM_1_2.place(corridorLoc, false, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, rand);
+                                    CrossRoomData.corners.add(new CornerData.Corner(corridorLoc.getBlockX(), corridorLoc.getBlockY(), corridorLoc.getBlockZ(), corridorLoc.getBlockX() + 29, corridorLoc.getBlockY() + 5, corridorLoc.getBlockZ() + 29));
+
                                  }
 
                                  recordCorner(data, corridorCorner);
@@ -901,6 +938,16 @@ public class ToolClass {
                }
             }
          }
+      Material wall;
+      switch (type){
+         case 1->{
+            wall =  Material.STONE_BRICKS;
+         }
+         case 2->{
+            wall = Material.CUT_SANDSTONE;
+         }
+         default -> wall = Material.STONE_BRICKS;
+      }
          BossRoom = new CornerData.Corner(boss_room.x(),boss_room.y(),boss_room.z(),boss_room.x()+29,boss_room.y()+5,boss_room.z()+29);
          for(EasyLocation location : rooms) {
             EasyLocation xamin = new EasyLocation(location.x() + 29, location.y() + 1, location.z() + 14);
@@ -915,7 +962,7 @@ public class ToolClass {
                for(int x = xamin.x(); x <= xamax.x(); ++x) {
                   for(int y = xamin.y(); y <= xamax.y(); ++y) {
                      for(int z = xamin.z(); z <= xamax.z(); ++z) {
-                        world.getBlockAt(x, y, z).setType(Material.STONE_BRICKS, true);
+                        world.getBlockAt(x, y, z).setType(wall, true);
                      }
                   }
                }
@@ -938,7 +985,7 @@ public class ToolClass {
                for(int x = xrmin.x(); x <= xrmax.x(); ++x) {
                   for(int y = xrmin.y(); y <= xrmax.y(); ++y) {
                      for(int z = xrmin.z(); z <= xrmax.z(); ++z) {
-                        world.getBlockAt(x, y, z).setType(Material.STONE_BRICKS, true);
+                        world.getBlockAt(x, y, z).setType(wall, true);
                      }
                   }
                }
@@ -961,7 +1008,7 @@ public class ToolClass {
                for(int x = zamin.x(); x <= zamax.x(); ++x) {
                   for(int y = zamin.y(); y <= zamax.y(); ++y) {
                      for(int z = zamin.z(); z <= zamax.z(); ++z) {
-                        world.getBlockAt(x, y, z).setType(Material.STONE_BRICKS, true);
+                        world.getBlockAt(x, y, z).setType(wall, true);
                      }
                   }
                }
@@ -984,7 +1031,7 @@ public class ToolClass {
                for(int x = zrmin.x(); x <= zrmax.x(); ++x) {
                   for(int y = zrmin.y(); y <= zrmax.y(); ++y) {
                      for(int z = zrmin.z(); z <= zrmax.z(); ++z) {
-                        world.getBlockAt(x, y, z).setType(Material.STONE_BRICKS, true);
+                        world.getBlockAt(x, y, z).setType(wall, true);
                      }
                   }
                }
@@ -1011,12 +1058,10 @@ public class ToolClass {
          }
 
          Title title1 = Title.title(Component.text("地图生成完成", NamedTextColor.GREEN), Component.text("第",NamedTextColor.YELLOW).append(Component.text(round,NamedTextColor.YELLOW).append(Component.text("层",NamedTextColor.YELLOW))), Times.times(Duration.ofMillis(500L), Duration.ofMillis(2000L), Duration.ofMillis(500L)));
-
          for(Player player : players) {
-            game_players.add(player.getUniqueId());
             player.showTitle(title1);
          }
-      }
+
 
    }
 
@@ -1177,6 +1222,43 @@ public class ToolClass {
             service.runTaskTimer(PLUGIN,0,1);
             return skeleton;
          }
+         case 3->{
+            World world = loc.getWorld();
+            WitherSkeleton skeleton = world.spawn(loc, WitherSkeleton.class);
+            skeleton.getPersistentDataContainer().set(fromNamespaceKey("health"), PersistentDataType.INTEGER, 18000);
+            skeleton.getPersistentDataContainer().set(fromNamespaceKey("entity"), PersistentDataType.BOOLEAN, true);
+            skeleton.getPersistentDataContainer().set(fromNamespaceKey("boss"), PersistentDataType.BOOLEAN, true);
+            EntityEquipment equipment = skeleton.getEquipment();
+            List<ItemStack> stacks = fromEquipment(Material.IRON_HELMET,Material.IRON_CHESTPLATE,Material.IRON_LEGGINGS,Material.IRON_BOOTS,Material.STONE_SWORD);
+            equipment.setHelmet(stacks.get(0));
+            equipment.setChestplate(stacks.get(1));
+            equipment.setLeggings(stacks.get(2));
+            equipment.setBoots(stacks.get(3));
+            equipment.setHelmetDropChance(0.0F);
+            equipment.setChestplateDropChance(0.0F);
+            equipment.setLeggingsDropChance(0.0F);
+            equipment.setBootsDropChance(0.0F);
+            equipment.setItemInMainHandDropChance(0.0F);
+            equipment.setItemInMainHand(stacks.get(4));
+            skeleton.setCustomNameVisible(true);
+            FlameKnightService service = new FlameKnightService(skeleton,BossRoom);
+            service.runTaskTimer(PLUGIN,0,1);
+            entity_defence.put(skeleton.getUniqueId(),new HashMap<>(){{put(DamageType.FIRE,500);}});
+            return skeleton;
+         }
+         case 4->{
+            World world = loc.getWorld();
+            MagmaCube cube = world.spawn(loc,MagmaCube.class);
+            cube.getPersistentDataContainer().set(fromNamespaceKey("health"), PersistentDataType.INTEGER, 34000);
+            cube.getPersistentDataContainer().set(fromNamespaceKey("entity"), PersistentDataType.BOOLEAN, true);
+            cube.getPersistentDataContainer().set(fromNamespaceKey("boss"), PersistentDataType.BOOLEAN, true);
+            cube.getPersistentDataContainer().set(fromNamespaceKey("all_defence"),DataType.STRING_ARRAY,new String[]{"FIRE"});
+            cube.getPersistentDataContainer().set(fromNamespaceKey("element_entity"),PersistentDataType.STRING,"FIRE");
+            cube.setSize(4);
+            LavaKingService service = new LavaKingService(cube,BossRoom);
+            service.runTaskTimer(PLUGIN,0,1);
+            return cube;
+         }
 
 
          default -> {return null;}
@@ -1202,6 +1284,7 @@ public class ToolClass {
          e.setGravity(false);
          e.setInvulnerable(true);
          e.setPersistent(true);
+         e.getPersistentDataContainer().set(fromNamespaceKey("shop_round"), PersistentDataType.INTEGER, ToolClass.round);
       });
       Transformation transformation = itemDisplay.getTransformation();
       transformation.getScale().set(0.5F, 0.5F, (double)0.5F);
@@ -1323,6 +1406,12 @@ public class ToolClass {
       HealthContainer = new ItemStack(Material.FIREWORK_STAR);
       SuperManPotion = new ItemStack(Material.POTION);
       SuperManPotionPro = new ItemStack(Material.POTION);
+      IronSword = new ItemStack(Material.IRON_SWORD);
+      SmallHealth = new ItemStack(Material.POTION);
+      MidHealth = new ItemStack(Material.POTION);
+      BigHealth = new ItemStack(Material.POTION);
+      DeathHoe = new ItemStack(Material.IRON_HOE);
+      UnStableDiamond = new ItemStack(Material.DIAMOND);
       itemPool = new HashMap<>();
       Shoot_timer = new HashMap<>();
       typeMap = new HashMap<>();
@@ -1347,6 +1436,7 @@ public class ToolClass {
       max_item_id = 0;
       game_players = new ArrayList<>();
       super_man_ticks = new HashMap<>();
+      next_players = new HashSet<>();
       CROSS_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("cross_north"));
       CROSS_ROOM_1_2 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("cross_east"));
       ACTIVITY_ROOM_1_1 = Bukkit.getStructureManager().loadStructure(NamespacedKey.minecraft("activite_room"));
@@ -1402,10 +1492,10 @@ public class ToolClass {
       PersistentDataContainer pdc = meta.getPersistentDataContainer();
       pdc.set(fromNamespaceKey("normal_gun"), PersistentDataType.BOOLEAN, true);
       pdc.set(fromNamespaceKey("element"), PersistentDataType.STRING, "PHYSIC");
-      pdc.set(fromNamespaceKey("count"), PersistentDataType.INTEGER, 10);
-      pdc.set(fromNamespaceKey("max_count"), PersistentDataType.INTEGER, 10);
-      pdc.set(fromNamespaceKey("load_tick"), PersistentDataType.INTEGER, 100);
-      Component ss = Component.text("剩余弹药：", NamedTextColor.YELLOW).append(Component.text("10/10", NamedTextColor.GREEN));
+      pdc.set(fromNamespaceKey("count"), PersistentDataType.INTEGER, 20);
+      pdc.set(fromNamespaceKey("max_count"), PersistentDataType.INTEGER, 20);
+      pdc.set(fromNamespaceKey("load_tick"), PersistentDataType.INTEGER, 60);
+      Component ss = Component.text("剩余弹药：", NamedTextColor.YELLOW).append(Component.text("20/20", NamedTextColor.GREEN));
       Component name = Component.text("普通枪", NamedTextColor.WHITE);
       meta.displayName(name);
       meta.lore(List.of(Component.text("只是一把再普通不过的枪，射击敌人造成80伤害", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.PHYSIC), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.PHYSIC)).asRGB())))), ss, Component.text("左键换弹", NamedTextColor.YELLOW)));
@@ -1425,6 +1515,47 @@ public class ToolClass {
       meta.displayName(name);
       meta.lore(List.of(Component.text("一把汲取了浓烈空气元素力量的剑，见证了风在星球上的千年历史，攻击敌人造成160点伤害", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.AIR), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.AIR)).asRGB())))), Component.text("按住Shift+右键可以释放这把剑的技能", NamedTextColor.YELLOW), Component.text("技能：在上方生成一个持续10秒的风洞，风洞会不断吸收周围5格内的敌人，并对周围2格内的敌人每秒造成2次40点空气元素伤害", NamedTextColor.YELLOW)));
       WindSword.setItemMeta(meta);
+      meta = IronSword.getItemMeta();
+      assert meta != null;
+      meta.setUnbreakable(true);
+      pdc = meta.getPersistentDataContainer();
+      pdc.set(fromNamespaceKey("iron_sword"), PersistentDataType.BOOLEAN, true);
+      pdc.set(fromNamespaceKey("element"), PersistentDataType.STRING, "PHYSIC");
+      pdc.set(fromNamespaceKey("sword"), PersistentDataType.INTEGER, 120);
+      pdc.set(fromNamespaceKey("skill"), PersistentDataType.INTEGER, 450);
+      name = Component.text("锈蚀的铁剑", NamedTextColor.LIGHT_PURPLE);
+      meta.displayName(name);
+      meta.lore(List.of(Component.text("一把锈迹斑斑的铁剑，破伤风芽孢杆菌的天堂，攻击敌人造成120伤害，并附加3s流血效果", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.PHYSIC), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.PHYSIC)).asRGB())))), Component.text("按住Shift+右键可以释放这把剑的技能", NamedTextColor.YELLOW), Component.text("技能：生成一把巨大的铁剑向前斩击，给范围内的敌人造成500伤害，并附带10s的流血效果", NamedTextColor.YELLOW)));
+      IronSword.setItemMeta(meta);
+
+      meta = DeathHoe.getItemMeta();
+      assert meta != null;
+      meta.setUnbreakable(true);
+      meta.addEnchant(Enchantment.SHARPNESS,1,true);
+      pdc = meta.getPersistentDataContainer();
+      pdc.set(fromNamespaceKey("death_hoe"), PersistentDataType.BOOLEAN, true);
+      pdc.set(fromNamespaceKey("element"), PersistentDataType.STRING, "PHYSIC");
+      pdc.set(fromNamespaceKey("sword"), PersistentDataType.INTEGER, 150);
+      name = Component.text("死神之镰", NamedTextColor.LIGHT_PURPLE);
+      meta.displayName(name);
+      meta.lore(List.of(Component.text("不是真正的死神镰刀，仅仅只是叫死神之镰罢了，就像老婆饼里没有老婆，但是用起来格外顺手", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.PHYSIC), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.PHYSIC)).asRGB())))), Component.text("攻击敌人造成150伤害，普攻对流血状态的敌人暴击伤害有40%的加成", NamedTextColor.YELLOW), Component.text("右键可以投出这把武器，对路径上的敌人造成240点伤害并附加5s流血效果，武器碰到墙壁会自行返回", NamedTextColor.YELLOW)));
+      DeathHoe.setItemMeta(meta);
+
+
+      meta = UnStableDiamond.getItemMeta();
+      assert meta != null;
+      pdc = meta.getPersistentDataContainer();
+      pdc.set(fromNamespaceKey("unstable_diamond"), PersistentDataType.BOOLEAN, true);
+      pdc.set(fromNamespaceKey("element"), PersistentDataType.STRING, "PHYSIC");
+      pdc.set(fromNamespaceKey("high"),PersistentDataType.BOOLEAN,false);
+      pdc.set(fromNamespaceKey("sword"),PersistentDataType.INTEGER,200);
+      name = Component.text("不稳定的钻石", NamedTextColor.LIGHT_PURPLE);
+      meta.displayName(name);
+      meta.lore(List.of(Component.text("由人工创造的，含有大量能量的钻石，可以在高能态和低能态之间切换", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.PHYSIC), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.PHYSIC)).asRGB())))), Component.text("在高能态下：攻击敌人造成100~300随机伤害", NamedTextColor.YELLOW), Component.text("在低能态下：攻击敌人造成恒定的200伤害", NamedTextColor.YELLOW)
+      ,Component.text("当前能态：",NamedTextColor.YELLOW).append(Component.text("低能态",NamedTextColor.GREEN))
+      ,Component.text("右键切换能态",NamedTextColor.YELLOW)));
+      UnStableDiamond.setItemMeta(meta);
+
       meta = StoneBook.getItemMeta();
 
       assert meta != null;
@@ -1514,8 +1645,43 @@ public class ToolClass {
       pdc.set(fromNamespaceKey("skill"), PersistentDataType.INTEGER, 800);
       name = Component.text("野火焚尽之契", NamedTextColor.GOLD);
       meta.displayName(name);
-      meta.lore(List.of(Component.text("如果一切都为时已晚，便让火来重置世间一切。右键发射一枚火球，击中敌人造成70点火元素伤害", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.FIRE), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.FIRE)).asRGB())))), Component.text("按住Shift+右键可以释放这本法器的技能", NamedTextColor.YELLOW), Component.text("技能：接下来的10秒内，所有普通攻击都会向四周发射发射火球，并获得1000抗性和速度II效果", NamedTextColor.YELLOW)));
+      meta.lore(List.of(Component.text("如果一切都为时已晚，便让火来重置世间一切。右键发射一枚火球，击中敌人造成110点火元素伤害", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.FIRE), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.FIRE)).asRGB())))), Component.text("按住Shift+右键可以释放这本法器的技能", NamedTextColor.YELLOW), Component.text("技能：接下来的10秒内，所有普通攻击都会向四周发射发射火球，并获得1000抗性和速度II效果", NamedTextColor.YELLOW)));
       FireBook.setItemMeta(meta);
+
+      meta = SmallHealth.getItemMeta();
+      PotionMeta M = (PotionMeta) meta;
+      assert M != null;
+      pdc = M.getPersistentDataContainer();
+      pdc.set(fromNamespaceKey("small_health"), PersistentDataType.BOOLEAN, true);
+      name = Component.text("小型血药", NamedTextColor.WHITE);
+      M.setColor(Color.RED);
+      M.displayName(name);
+      M.lore(List.of(Component.text("小型血药，喝下恢复4HP", NamedTextColor.YELLOW)));
+      SmallHealth.setItemMeta(M);
+
+      meta = MidHealth.getItemMeta();
+      M = (PotionMeta) meta;
+      assert M != null;
+
+      pdc = M.getPersistentDataContainer();
+      M.setColor(Color.RED);
+      pdc.set(fromNamespaceKey("mid_health"), PersistentDataType.BOOLEAN, true);
+      name = Component.text("中型血药", NamedTextColor.BLUE);
+      M.displayName(name);
+      M.lore(List.of(Component.text("中型血药，喝下恢复6HP", NamedTextColor.YELLOW)));
+      MidHealth.setItemMeta(M);
+
+      meta = BigHealth.getItemMeta();
+      M = (PotionMeta) meta;
+      assert M != null;
+      M.setColor(Color.RED);
+      pdc = M.getPersistentDataContainer();
+      pdc.set(fromNamespaceKey("big_health"), PersistentDataType.BOOLEAN, true);
+      name = Component.text("大型血药", NamedTextColor.LIGHT_PURPLE);
+      M.displayName(name);
+      M.lore(List.of(Component.text("大型血药，喝下恢复8HP", NamedTextColor.YELLOW)));
+      BigHealth.setItemMeta(M);
+
       meta = Null.getItemMeta();
 
       assert meta != null;
@@ -1552,7 +1718,7 @@ public class ToolClass {
       pdc.set(fromNamespaceKey("skill"), PersistentDataType.INTEGER, 1000);
       name = Component.text("雪国冰霜之弓", NamedTextColor.GOLD);
       meta.displayName(name);
-      meta.lore(List.of(Component.text("寒风呼啸而过，雪中打猎的猎人已经拉满的弦。射出箭矢对敌人造成300冰元素伤害", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.ICE), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.ICE)).asRGB())))), Component.text("按住Shift+右键可以释放这把弓的技能", NamedTextColor.YELLOW), Component.text("技能：在接下来的5秒内，无需拉弓，只需要右键就能射出一发箭，每发箭造成150点冰元素伤害（没有击退）", NamedTextColor.YELLOW)));
+      meta.lore(List.of(Component.text("寒风呼啸而过，雪中打猎的猎人已经拉满了弦。射出箭矢对敌人造成300冰元素伤害", NamedTextColor.YELLOW), Component.text("元素：", NamedTextColor.YELLOW).append(Component.text(typeNameMap.get(DamageType.ICE), NamedTextColor.nearestTo(TextColor.color((typeColorMap.get(DamageType.ICE)).asRGB())))), Component.text("按住Shift+右键可以释放这把弓的技能", NamedTextColor.YELLOW), Component.text("技能：在接下来的5秒内，无需拉弓，只需要右键就能射出一发箭，每发箭造成150点冰元素伤害（没有击退）", NamedTextColor.YELLOW)));
       IceBow.setItemMeta(meta);
       meta = IceBowArrow.getItemMeta();
 
@@ -1686,6 +1852,11 @@ public class ToolClass {
       itemPool.put(HealthContainer,0.015f);
       itemPool.put(SuperManPotion,0.065f);
       itemPool.put(SuperManPotionPro,0.015f);
+      itemPool.put(IronSword,0.065f);
+      itemPool.put(SmallHealth,0.7f);
+      itemPool.put(MidHealth,0.5f);
+      itemPool.put(BigHealth,0.25f);
+      itemPool.put(DeathHoe,0.065f);
       ShopData.put(DefaultGun, new CostData(25, 0));
       ShopData.put(WindSword, new CostData(36, 20));
       ShopData.put(StoneBook, new CostData(36, 20));
@@ -1698,10 +1869,15 @@ public class ToolClass {
       ShopData.put(GodSpawner, new CostData(24, 15));
       ShopData.put(Gold, new CostData(20, 0));
       ShopData.put(ExplodeExpress,new CostData(25,5));
-      ShopData.put(Goal,new CostData(15,2));
-      ShopData.put(SuperManPotion,new CostData(25,5));
-      ShopData.put(HealthContainer,new CostData(24,15));
-      ShopData.put(SuperManPotionPro,new CostData(24,15));
+      ShopData.put(Goal,new CostData(20,0));
+      ShopData.put(SuperManPotion,new CostData(25,1));
+      ShopData.put(HealthContainer,new CostData(24,6));
+      ShopData.put(SuperManPotionPro,new CostData(24,6));
+      ShopData.put(IronSword,new CostData(25,5));
+      ShopData.put(SmallHealth,new CostData(20,0));
+      ShopData.put(MidHealth,new CostData(30,0));
+      ShopData.put(BigHealth,new CostData(25,1));
+      ShopData.put(DeathHoe,new CostData(25,3));
    }
 
 
@@ -1755,7 +1931,6 @@ public class ToolClass {
                      RegionDataController.WriteData write = controller.startWrite(x, z, tag);
                      controller.finishWrite(x, z, write);
                   }catch(Exception ignored){
-                     // 单个区块损坏/不存在时继续处理其它区块
                   }
                }
             }
@@ -1767,8 +1942,9 @@ public class ToolClass {
 
    public static void Start(){
       ToolClass.gaming = true;
+      ToolClass.round = 1;
       died_players = new HashSet<>();
-
+      next_players = new HashSet<>();
       un_relief_players = new HashMap<>();
       World world = Bukkit.getWorld("world");
       if(world != null){
@@ -1783,7 +1959,8 @@ public class ToolClass {
          }
       }
       ToolClass.requestMap.clear();
-      GenerateMap(players,1);
+      int idx = new Random().nextInt(2)+1;
+      GenerateMap(players,idx);
       for(Player player : players)
       {
          player.teleport(new Location(player.getWorld(),14,101,14));
@@ -1793,9 +1970,23 @@ public class ToolClass {
    }
    public static void NextRound(){
       ToolClass.round++;
+      next_players = new HashSet<>();
+      died_players.clear();
+      un_relief_players.clear();
       World world = Bukkit.getWorld("world");
       if(world != null){
          clearNonPlayerEntities(world);
+         Bukkit.getScheduler().runTaskLater(PLUGIN, () -> {
+            World w = Bukkit.getWorld("world");
+            if(w == null){
+               return;
+            }
+            for(Entity entity : w.getEntities()){
+               if(!(entity instanceof Player)){
+                  entity.remove();
+               }
+            }
+         }, 1L);
       }
       List<Player> players = new ArrayList<>();
       for(UUID uuid : game_players) {
@@ -1804,8 +1995,21 @@ public class ToolClass {
             players.add(player);
          }
       }
+      for(Player player : players){
+         if(player.getGameMode() == GameMode.SPECTATOR){
+            player.setGameMode(GameMode.ADVENTURE);
+         }
+         AttributeInstance health = player.getAttribute(Attribute.MAX_HEALTH);
+         if(health != null){
+            player.setHealth(health.getValue());
+         }
+         player.setFoodLevel(20);
+         player.setSaturation(20f);
+         player.setFireTicks(0);
+      }
       ToolClass.requestMap.clear();
-      GenerateMap(players,1);
+      int idx = new Random().nextInt(2)+1;
+      GenerateMap(players,idx);
       for(Player player : players){
          player.teleport(new Location(player.getWorld(),14,101,14));
       }
@@ -1846,7 +2050,170 @@ public class ToolClass {
       }
       player.clearActivePotionEffects();
       defence.put(player.getUniqueId(),0);
+      DataModifierService.ClearPlayer(player.getUniqueId());
+      DefenceModifyService.ClearPlayer(player.getUniqueId());
+      super_man_ticks.remove(player.getUniqueId());
       setPlayerFloat(player.getUniqueId(),"lv",5f);
       setPlayerFloat(player.getUniqueId(),"la",50f);
+   }
+   public static void IronSwordStruck(Player player,DamageType type){
+      World world = player.getWorld();
+      Vector look = player.getEyeLocation().getDirection().setY(0);
+      if(look.lengthSquared() < 1.0E-4){
+         look = player.getLocation().getDirection().setY(0);
+      }
+      final Vector dir = look.normalize();
+
+      Location spawn = player.getEyeLocation().clone()
+              .add(dir.clone().multiply(1.2))
+              .add(0, 0.5, 0);
+      ItemDisplay display = world.spawn(spawn, ItemDisplay.class, entity -> {
+         entity.setItemStack(new ItemStack(Material.IRON_SWORD));
+         entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
+         entity.setBillboard(Display.Billboard.FIXED);
+         entity.setGravity(false);
+         entity.setInvulnerable(true);
+         entity.setPersistent(false);
+         entity.setRotation(0f, 0f);
+      });
+
+      Transformation transformation = display.getTransformation();
+      transformation.getScale().set(4.0f);
+      Vector v = player.getEyeLocation().getDirection().normalize();
+      Location loc = new Location(player.getWorld(),player.getLocation().x() + 2.5*v.getX(),player.getY() + 3,player.getZ()+ 2.5*v.getZ(),player.getYaw()-90,0);
+      display.teleport(loc);
+      display.setTransformation(transformation);
+
+
+      new BukkitRunnable(){
+         private int ticks = 0;
+         private boolean damaged = false;
+
+         @Override
+         public void run() {
+            if(!display.isValid() || !player.isOnline()){
+               display.remove();
+               cancel();
+               return;
+            }
+            if(ticks <=10){
+               Transformation transformation = display.getTransformation();
+               transformation.getLeftRotation().set(new AxisAngle4f(0,0,0,1f));
+               transformation.getScale().set(0.4f*ticks);
+               display.setTransformation(transformation);
+            }
+            if(ticks > 10&&ticks < 20){
+               Vector3f pivot = new Vector3f(1.5f,-1.5f,0);
+               Vector3f rotatedPivot = new Vector3f(pivot);
+               Transformation transformation = display.getTransformation();
+               transformation.getLeftRotation().set(new AxisAngle4f((float) Math.toRadians(6f*(ticks-10)),0,0,1f));
+               transformation.getLeftRotation().transform(rotatedPivot);
+               transformation.getTranslation().set(
+                       pivot.x - rotatedPivot.x,
+                       pivot.y - rotatedPivot.y,
+                       pivot.z - rotatedPivot.z);
+               display.setTransformation(transformation);
+            }
+
+            if(ticks >= 20 && !damaged){
+               damaged = true;
+
+               Location center = player.getEyeLocation().clone()
+                       .add(dir.clone().multiply(3.0))
+                       .add(0, -1.5, 0);
+               Collection<Entity> entities = world.getNearbyEntities(center, 5, 5, 5);
+               for(Entity entity : entities){
+                  if(entity instanceof LivingEntity target
+                          && !(target instanceof Player)
+                          && target.isValid()
+                          && !target.isDead()
+                          && target.getLocation().clone().subtract(player.getLocation()).toVector().dot(dir) > 0
+                          && target.getPersistentDataContainer().has(fromNamespaceKey("entity"))
+                          && !target.getPersistentDataContainer().has(fromNamespaceKey("friend"))){
+                     Damage(target, player, 500, type);
+                     int t = BleedingService.bleeding_ticks.get(target.getUniqueId()) != null ?  BleedingService.bleeding_ticks.get(target.getUniqueId())  : 0;
+                     BleedingService.bleeding_ticks.put(target.getUniqueId(),Math.max(t,200));
+
+
+                     world.spawnParticle(Particle.BLOCK,
+                             target.getLocation().add(0,1,0), 25,
+                             Bukkit.createBlockData(Material.REDSTONE_BLOCK));
+                     world.spawnParticle(Particle.DAMAGE_INDICATOR,
+                             target.getLocation().add(0,1,0), 8);
+                  }
+               }
+               world.playSound(center, Sound.BLOCK_ANVIL_LAND, 3f, 0.8f);
+               world.spawnParticle(Particle.SWEEP_ATTACK, center, 1);
+            }
+            if(ticks >= 50){
+               Transformation transformation = display.getTransformation();
+               transformation.getLeftRotation().set(new AxisAngle4f((float)Math.PI/3,0,0,1f));
+               transformation.getScale().set(4-0.4f*(ticks-50));
+               display.setTransformation(transformation);
+            }
+            if(ticks >= 60){
+               display.remove();
+               cancel();
+               return;
+            }
+            ticks++;
+         }
+      }.runTaskTimer(PLUGIN, 0L, 1L);
+   }
+   public static void BuildOuter(Location loc){
+      Interaction interaction = loc.getWorld().spawn(loc,Interaction.class);
+      interaction.setInteractionHeight(2);
+      interaction.setInteractionWidth(1.2f);
+      interaction.getPersistentDataContainer().set(fromNamespaceKey("outer"),PersistentDataType.BOOLEAN,true);
+
+      Component text = Component.text("出口",NamedTextColor.YELLOW)
+              .appendNewline()
+              .append(Component.text("右键准备前往出口",NamedTextColor.YELLOW))
+              .appendNewline()
+              .append(Component.text("当前已准备人数：",NamedTextColor.YELLOW).append(Component.text("0/",NamedTextColor.GREEN)).append(Component.text(game_players.size(),NamedTextColor.GREEN)));
+      TextDisplay textDisplay = loc.getWorld().spawn(loc.clone().add(0.0F, 2, 0.0F), TextDisplay.class, (e) -> {
+         e.text(text);
+         e.setBillboard(Billboard.CENTER);
+         e.setLineWidth(200);
+         e.setShadowed(true);
+         e.setSeeThrough(false);
+         e.setDefaultBackground(false);
+         e.setGravity(false);
+         e.setInvulnerable(true);
+         e.setPersistent(true);
+      });
+      new OutDoorService(interaction,textDisplay).runTaskTimer(PLUGIN,0,1);
+   }
+   public static List<Entity> getEntitiesOnRayMath(World world, Location start, Vector direction, double maxDistance, double rayRadius) {
+      Vector startVec = start.toVector();
+      Vector dir = direction.clone().normalize();
+      Vector endVec = startVec.clone().add(dir.clone().multiply(maxDistance));
+
+      BoundingBox box = BoundingBox.of(startVec, endVec).expand(rayRadius);
+      Collection<Entity> candidates = world.getNearbyEntities(box);
+
+      List<Entity> result = new ArrayList<>();
+
+
+      for (Entity entity : candidates) {
+         if (!(entity instanceof LivingEntity)) continue;
+
+         Vector entityCenter = entity.getBoundingBox().getCenter();
+         Vector toEntity = entityCenter.clone().subtract(startVec);
+
+
+         double along = toEntity.dot(dir);
+         if (along < 0 || along > maxDistance) continue;
+
+         double perpDistSq = toEntity.lengthSquared() - (along * along);
+
+         if (perpDistSq <= rayRadius * rayRadius) {
+            result.add(entity);
+         }
+      }
+
+      result.sort(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(start)));
+
+      return result;
    }
 }

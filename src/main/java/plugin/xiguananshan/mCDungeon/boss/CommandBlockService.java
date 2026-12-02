@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.*;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -40,7 +41,7 @@ public class CommandBlockService extends BossService {
 
         if(next_skill_ticks <=0 && !in_skill && next_skill == null){
             Random random = new Random();
-            next_skill_ticks = random.nextInt(320)+100;
+            next_skill_ticks = random.nextInt(250)+60;
             next_skill = SkillType.values()[random.nextInt(SkillType.values().length)];
             in_skill = false;
         }
@@ -50,9 +51,8 @@ public class CommandBlockService extends BossService {
         if(next_skill_ticks<=0 && next_skill != null && !in_skill){
             in_skill = true;
             Random random = new Random();
-            SkillType type = SkillType.values()[random.nextInt(SkillType.values().length)];
 
-            switch (type){
+            switch (next_skill){
                 case KILL -> new KillService(this).runTaskTimer(ToolClass.PLUGIN,0,1);
                 case LIGHTNING -> new LightningService(this).runTaskTimer(ToolClass.PLUGIN,0,1);
                 case SPAWN -> new SpawnService(this).runTaskTimer(ToolClass.PLUGIN,0,1);
@@ -248,6 +248,11 @@ public class CommandBlockService extends BossService {
         }
         @Override
         public void run() {
+            if(!service.getEntity().isValid()){
+                service.in_skill = false;
+                cancel();
+                return;
+            }
             World world = Bukkit.getWorld("world");
             assert world != null;
             if(ticks == 0){
@@ -304,7 +309,7 @@ public class CommandBlockService extends BossService {
     }
     static class LightningService extends BukkitRunnable{
         private final CommandBlockService service;
-        private final Map<EasyLocation,Material> blocks;
+        private final Map<EasyLocation,BlockData> blocks;
         private int ticks;
         private int times;
         public LightningService(CommandBlockService service){
@@ -314,19 +319,39 @@ public class CommandBlockService extends BossService {
             this.times = 0;
         }
 
+        private void restoreBlocks(){
+            World world = Bukkit.getWorld("world");
+            if(world == null){
+                blocks.clear();
+                return;
+            }
+            for(Map.Entry<EasyLocation,BlockData> entry : blocks.entrySet()){
+                EasyLocation loc = entry.getKey();
+                world.getBlockAt(loc.x(),loc.y(),loc.z()).setBlockData(entry.getValue(), false);
+            }
+            blocks.clear();
+        }
+
         @Override
         public void run() {
             World world = Bukkit.getWorld("world");
 
             assert world != null;
             this.ticks++;
+            if(!service.getEntity().isValid()){
+                restoreBlocks();
+                service.in_skill = false;
+                cancel();
+                return;
+            }
             if(times > 3){
+                restoreBlocks();
                 service.in_skill = false;
                 cancel();
                 return;
             }
             if(ticks==1){
-                blocks.clear();
+                restoreBlocks();
                 Random random = new Random();
                 int count = random.nextInt(31) + 10;
                 CornerData.Corner room = service.room;
@@ -336,18 +361,19 @@ public class CommandBlockService extends BossService {
                     x = random.nextInt(room.maxx - room.minx) + room.minx;
                     z = random.nextInt(room.maxz - room.minz) + room.minz;
                     Block block = world.getBlockAt(x,100,z);
-                    blocks.put(new EasyLocation(x,100,z),block.getType());
+                    blocks.put(new EasyLocation(x,100,z),block.getBlockData().clone());
                 }
                 for(EasyLocation loc : blocks.keySet()){
-                    world.getBlockAt(loc.x(),loc.y(),loc.z()).setType(Material.BEDROCK);
+                    world.getBlockAt(loc.x(),loc.y(),loc.z()).setType(Material.BEDROCK, false);
                 }
             }
             if(ticks == 80){
                 for(EasyLocation loc : blocks.keySet()){
                     LightningStrike strike = world.spawn(new Location(world,loc.x(),loc.y(),loc.z()), LightningStrike.class);
                     strike.getPersistentDataContainer().set(ToolClass.fromNamespaceKey("spawn"),PersistentDataType.BOOLEAN,true);
-                    world.getBlockAt(loc.x(),loc.y(), loc.z()).setType(blocks.get(loc));
                 }
+                // 先让闪电生成，再原样恢复被替换的地板
+                restoreBlocks();
                 times++;
                 ticks = 0;
             }

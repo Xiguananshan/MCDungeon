@@ -24,7 +24,7 @@ public class EntityDeadEventListener implements Listener {
 
                 double f = Math.random();
                 int gold;
-                if(f<0.05){
+                if(f<0.15){
                     gold = random.nextInt(4)+1;
                     ItemStack gold_stack = ToolClass.Gold.clone();
                     gold_stack.setAmount(gold);

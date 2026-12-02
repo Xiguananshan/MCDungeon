@@ -17,6 +17,10 @@ public class DefenceModifyService extends BukkitRunnable {
             modify_map.put(uuid,modifies);
         }
     }
+
+    public static void ClearPlayer(UUID uuid){
+        modify_map.remove(uuid);
+    }
     @Override
     public void run() {
         for(Map.Entry<UUID,List<DefenceModify>> entry : modify_map.entrySet()){

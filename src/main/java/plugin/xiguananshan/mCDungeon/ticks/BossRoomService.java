@@ -11,14 +11,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import plugin.xiguananshan.mCDungeon.ToolClass;
 import plugin.xiguananshan.mCDungeon.data.CornerData;
+import plugin.xiguananshan.mCDungeon.data.EasyLocation;
 
 import java.time.Duration;
 import java.util.UUID;
 
 public class BossRoomService extends BukkitRunnable {
     private final LivingEntity entity;
-    public BossRoomService(LivingEntity entity){
+    private final EasyLocation room;
+    public BossRoomService(LivingEntity entity,EasyLocation room){
         this.entity = entity;
+        this.room = room;
     }
     @Override
     public void run() {
@@ -38,6 +41,7 @@ public class BossRoomService extends BukkitRunnable {
                                     Duration.ofMillis(500)
                             ));
                     p.showTitle(title);
+                    ToolClass.BuildOuter(new Location(p.getWorld(),room.x()+14,room.y()+1,room.z()+14));
                     p.playSound(p, Sound.BLOCK_NOTE_BLOCK_HARP,3,3);
                     EntityRoomCheckService.setAllDoors(Material.AIR,p.getWorld());
                     for(CornerData.Corner corner : ToolClass.LiveCrossRoom.corners){

@@ -28,6 +28,8 @@ public final class MCDungeon extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PlayerDiedEventListener(),this);
         getServer().getPluginManager().registerEvents(new PlayerHealEventListener(),this);
         getServer().getPluginManager().registerEvents(new PlayerConsumeEventListener(),this);
+        getServer().getPluginManager().registerEvents(new ShopDisplayLoadListener(),this);
+        getServer().getPluginManager().registerEvents(new WitchThrowPotionEventListener(),this);
         getCommand("test").setExecutor(new TestCommand());
         getCommand("test_gun").setExecutor(new TestGunCommand());
         getCommand("generate").setExecutor(new GenerateTestCommand());
@@ -54,6 +56,8 @@ public final class MCDungeon extends JavaPlugin {
         new CommandBlockSpawnEntityService().runTaskTimer(this,0,1);
         new DefenceModifyService().runTaskTimer(this,0,1);
         new SuperManTickService().runTaskTimer(this,0,1);
+        new BleedingService().runTaskTimer(this,0,1);
+        new ElementDefenceService().runTaskTimer(this,0,1);
         saveDefaultConfig();
     }
 

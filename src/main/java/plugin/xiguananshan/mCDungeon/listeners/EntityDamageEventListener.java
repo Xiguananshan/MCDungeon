@@ -1,7 +1,9 @@
 package plugin.xiguananshan.mCDungeon.listeners;
 
+import com.jeff_media.morepersistentdatatypes.DataType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.minecraft.network.protocol.Packet;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
@@ -14,14 +16,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.eclipse.aether.internal.impl.resolution.TrustedChecksumsArtifactResolverPostProcessor;
 import plugin.xiguananshan.mCDungeon.ToolClass;
 import plugin.xiguananshan.mCDungeon.data.DataModify;
 import plugin.xiguananshan.mCDungeon.enums.DamageType;
 import plugin.xiguananshan.mCDungeon.events.GunShotEvent;
 
-import plugin.xiguananshan.mCDungeon.ticks.DataModifierService;
-import plugin.xiguananshan.mCDungeon.ticks.RockLifeTickTimer;
-import plugin.xiguananshan.mCDungeon.ticks.SeedLightningTickTimer;
+import plugin.xiguananshan.mCDungeon.ticks.*;
 
 import java.util.*;
 
@@ -77,16 +78,27 @@ public class EntityDamageEventListener implements Listener {
                             assert k!=null;
                             if(pdc1.has(ToolClass.fromNamespaceKey("element"),PersistentDataType.STRING)){
                                 String ele = pdc1.get(ToolClass.fromNamespaceKey("element"),PersistentDataType.STRING);
+                                if(pdc1.has(ToolClass.fromNamespaceKey("unstable_diamond")) && pdc1.has(ToolClass.fromNamespaceKey("high"),PersistentDataType.BOOLEAN)){
+                                    Boolean b = pdc1.get(ToolClass.fromNamespaceKey("high"),PersistentDataType.BOOLEAN);
+                                    assert b!=null;
+                                    if(b){
+                                        Random random = new Random();
+                                        k = random.nextInt(201)+100;
+                                    }
+                                }
                                 assert ele!=null;
                                 try{
-                                    Float lv = ToolClass.getPlayerFloat(p.getUniqueId(),"lv");
-                                    Float la = ToolClass.getPlayerFloat(p.getUniqueId(),"la");
-                                    if(lv != null && la != null){
-                                        double r = Math.random();
-                                        if(r<lv/100f){
-                                            k = (int)Math.ceil(k+(la/100f)*k);
-                                            ToolClass.SpawnTextEntity(Component.text("暴击",NamedTextColor.DARK_RED), e.getEntity().getWorld(), e.getEntity().getLocation().clone().add(0,2.5,0));
+                                    float lv = ToolClass.getPlayerFloat(p.getUniqueId(),"lv");
+                                    float la = ToolClass.getPlayerFloat(p.getUniqueId(),"la");
+                                    if(pdc1.has(ToolClass.fromNamespaceKey("dead_hoe"))){
+                                        if(BleedingService.bleeding_ticks.containsKey(e.getEntity().getUniqueId())){
+                                            la+=40;
                                         }
+                                    }
+                                    double r = Math.random();
+                                    if(r<lv/100f){
+                                        k = (int)Math.ceil(k+(la/100f)*k);
+                                        ToolClass.SpawnTextEntity(Component.text("暴击",NamedTextColor.DARK_RED), e.getEntity().getWorld(), e.getEntity().getLocation().clone().add(0,2.5,0));
                                     }
                                     DamageType type = DamageType.valueOf(ele);
                                     ToolClass.typeMap.put(l.getUniqueId(),type);
@@ -94,14 +106,23 @@ public class EntityDamageEventListener implements Listener {
                                     Long ticks = ToolClass.sword_tick.get(l.getUniqueId());
                                     if(ticks == null) ticks = 0L;
                                     e.setDamage(System.currentTimeMillis() - ticks > 300 ? k : 1);
+                                    if(pdc1.has(ToolClass.fromNamespaceKey("iron_sword"))){
+                                        int t = BleedingService.bleeding_ticks.get(e.getEntity().getUniqueId()) != null ?  BleedingService.bleeding_ticks.get(e.getEntity().getUniqueId())  : 0;
+                                        BleedingService.bleeding_ticks.put(e.getEntity().getUniqueId(),Math.max(t,60));
+                                    }
+
                                     ToolClass.sword_tick.put(l.getUniqueId(),System.currentTimeMillis());
-                                }catch (Exception ignore){}
+                                }catch (Exception ignor){
+                                    ignor.printStackTrace();
+                                }
 
                             }
                         }
                     }
                 }
-                if(e.getDamageSource().getCausingEntity().getPersistentDataContainer().has(ToolClass.fromNamespaceKey("friend"))){
+                Entity causingEntity = e.getDamageSource().getCausingEntity();
+                if(causingEntity != null
+                        && causingEntity.getPersistentDataContainer().has(ToolClass.fromNamespaceKey("friend"))){
                     e.setDamage(e.getDamage()*15);
                 }
             }
@@ -118,6 +139,7 @@ public class EntityDamageEventListener implements Listener {
                         return;
                     }
                 }
+
                 if(e.getDamageSource().getCausingEntity() instanceof Player p){
                     if(p.getInventory().getItemInMainHand().getType() != Material.AIR){
                         ItemMeta m = p.getInventory().getItemInMainHand().getItemMeta();
@@ -136,10 +158,13 @@ public class EntityDamageEventListener implements Listener {
                     }
                 }
                 UUID damager = ToolClass.playerMap.get(l.getUniqueId());
+                DamageType t = ToolClass.typeMap.get(l.getUniqueId());
+
+                if(t==null) t=DamageType.PHYSIC;
                 if(ToolClass.typeMap.containsKey(l.getUniqueId())){
 
                     ToolClass.playerMap.get(l.getUniqueId());
-                    DamageType t = ToolClass.typeMap.get(l.getUniqueId());
+
                     ToolClass.typeMap.remove(l.getUniqueId());
                     if(ToolClass.entity_defence.containsKey(e.getEntity().getUniqueId())){
                         Map<DamageType,Integer> ds = ToolClass.entity_defence.get(e.getEntity().getUniqueId());
@@ -174,12 +199,72 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.WATER);
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.FIRE);
                                     ToolClass.SpawnTextEntity(Component.text("蒸发", NamedTextColor.GOLD),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.FIRE){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.LIGHTNING)){
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.WATER);
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.WATER);
                                     ToolClass.element_type.get(l.getUniqueId()).put(DamageType.LIGHTNING,400);
                                     ToolClass.SpawnTextEntity(Component.text("感电", NamedTextColor.LIGHT_PURPLE),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
                                     e.setDamage(e.getDamage()*1.2f);
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.LIGHTNING){
+                                                f += (float)1/100f*(float) e.getDamage();
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.ICE)){
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.ICE);
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.WATER);
@@ -209,6 +294,36 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.WATER);
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.FIRE);
                                     ToolClass.SpawnTextEntity(Component.text("蒸发", NamedTextColor.GOLD), l.getWorld(), l.getLocation().add(0, l.getHeight() + 0.2f, 0));
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.WATER){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.LIGHTNING)){
                                     if(damager != null){
                                         Player p = Bukkit.getPlayer(damager);
@@ -255,6 +370,36 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.FIRE);
                                     ToolClass.SpawnTextEntity(Component.text("燃烧", NamedTextColor.GOLD),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
                                     ToolClass.grass_burn.put(l.getUniqueId(),5);
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.GRASS){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.ICE)){
                                     e.setDamage(e.getDamage()*2);
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.ICE);
@@ -265,6 +410,36 @@ public class EntityDamageEventListener implements Listener {
                                         ToolClass.freeze_tick.replace(l.getUniqueId(),0);
                                     }
                                     ToolClass.SpawnTextEntity(Component.text("融化", NamedTextColor.GOLD),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.ICE){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }
                             }else if(t == DamageType.ICE){
                                 if(types.contains(DamageType.WATER)){
@@ -285,6 +460,36 @@ public class EntityDamageEventListener implements Listener {
                                         ToolClass.freeze_tick.replace(l.getUniqueId(),0);
                                     }
                                     ToolClass.SpawnTextEntity(Component.text("融化", NamedTextColor.GOLD),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.FIRE){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.LIGHTNING)){
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.LIGHTNING);
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.LIGHTNING);
@@ -292,6 +497,36 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.ICE);
                                     ToolClass.SpawnTextEntity(Component.text("超导", NamedTextColor.AQUA),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
                                     ToolClass.physic_attack.put(l.getUniqueId(),60);
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.LIGHTNING){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }
 
                             }else if(t == DamageType.AIR){
@@ -432,6 +667,37 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.FIRE);
                                     ToolClass.SpawnTextEntity(Component.text("燃烧", NamedTextColor.GOLD),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
                                     ToolClass.grass_burn.put(l.getUniqueId(),5);
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.FIRE){
+                                                f += (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
+
                                 } else if(types.contains(DamageType.LIGHTNING)){
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.LIGHTNING);
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.LIGHTNING);
@@ -447,6 +713,36 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).put(DamageType.LIGHTNING,400);
                                     ToolClass.SpawnTextEntity(Component.text("感电", NamedTextColor.LIGHT_PURPLE),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
                                     e.setDamage(e.getDamage()*1.2f);
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.WATER){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.FIRE)){
                                     if(damager != null){
                                         Player p = Bukkit.getPlayer(damager);
@@ -492,6 +788,36 @@ public class EntityDamageEventListener implements Listener {
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.ICE);
                                     ToolClass.SpawnTextEntity(Component.text("超导", NamedTextColor.AQUA),l.getWorld(),l.getLocation().add(0,l.getHeight()+0.2f,0));
                                     ToolClass.physic_attack.put(l.getUniqueId(),60);
+                                    if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                                        Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                                        assert f!=null;
+                                        if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                            DamageType kk;
+                                            try{
+                                                kk = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                            }catch (Exception _){
+                                                kk = DamageType.PHYSIC;
+                                            }
+                                            if(kk == DamageType.ICE){
+                                                f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                                pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                                if(f<=0){
+                                                    if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                                        Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                                        assert b!=null;
+                                                        if(b){
+                                                            l.setHealth(0);
+                                                            return;
+                                                        }
+                                                    }else{
+                                                        pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                                        pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                                    }
+                                                }
+                                            }
+                                            e.setDamage(0);
+                                        }
+                                    }
                                 }else if(types.contains(DamageType.GRASS)){
                                     ToolClass.entity_type.get(l.getUniqueId()).remove(DamageType.LIGHTNING);
                                     ToolClass.element_type.get(l.getUniqueId()).remove(DamageType.LIGHTNING);
@@ -548,11 +874,12 @@ public class EntityDamageEventListener implements Listener {
                             if(t != DamageType.EXPLODE)
                                 types.add(t);
                             ToolClass.entity_type.put(l.getUniqueId(),types);
+                            DamageType finalT = t;
                             ToolClass.element_type.put(l.getUniqueId(),new HashMap<>(){{
-                                if(t == DamageType.AIR || t == DamageType.ROCK){
-                                    put(t,1);
-                                }else if( t != DamageType.EXPLODE){
-                                    put(t,200);
+                                if(finalT == DamageType.AIR || finalT == DamageType.ROCK){
+                                    put(finalT,1);
+                                }else if( finalT != DamageType.EXPLODE){
+                                    put(finalT,200);
                                 }
                             }});
                         }
@@ -561,11 +888,47 @@ public class EntityDamageEventListener implements Listener {
                             e.setDamage(e.getDamage()*2);
                         }
                     }
+                    if(pdc.has(ToolClass.fromNamespaceKey("all_defence"), DataType.STRING_ARRAY)){
+                        String[] s = pdc.get(ToolClass.fromNamespaceKey("all_defence"),DataType.STRING_ARRAY);
+                        assert s != null;
+                        DamageType dt;
+                        try{
+
+                            for(String ss : s){
+                                dt = DamageType.valueOf(ss);
+                                if(dt == t){
+                                    ToolClass.SpawnTextEntity(Component.text("免疫",NamedTextColor.GRAY),l.getWorld(),l.getLocation().clone().add(0,l.getHeight()+0.2f,0));
+                                    e.setDamage(0);
+                                    return;
+                                }
+                            }
+                        } catch (IllegalArgumentException _) {
+
+                        }
+                    }
                     Bukkit.getPluginManager().callEvent(new GunShotEvent((int)Math.ceil(e.getDamage()), t,l,true,source));
 
                 }else{
                     if(ToolClass.physic_attack.containsKey(l.getUniqueId())){
                         e.setDamage(e.getDamage()*2);
+                    }
+                    if(pdc.has(ToolClass.fromNamespaceKey("all_defence"), DataType.STRING_ARRAY)){
+                        String[] s = pdc.get(ToolClass.fromNamespaceKey("all_defence"),DataType.STRING_ARRAY);
+                        assert s != null;
+                        DamageType dt;
+                        try{
+
+                            for(String ss : s){
+                                dt = DamageType.valueOf(ss);
+                                if(dt == t){
+                                    ToolClass.SpawnTextEntity(Component.text("免疫",NamedTextColor.GRAY),l.getWorld(),l.getLocation().clone().add(0,l.getHeight()+0.2f,0));
+                                    e.setDamage(0);
+                                    return;
+                                }
+                            }
+                        } catch (IllegalArgumentException _) {
+
+                        }
                     }
                     Bukkit.getPluginManager().callEvent(new GunShotEvent((int)Math.ceil(e.getDamage()), DamageType.PHYSIC,l,true,source));
                 }
@@ -573,6 +936,38 @@ public class EntityDamageEventListener implements Listener {
                 Integer d = pdc.get(ToolClass.fromNamespaceKey("NearProtect"),PersistentDataType.INTEGER);
                 if(health != null){
                     if(d == null || d<=0){
+                        if(pdc.has(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT)){
+                            Float f = pdc.get(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT);
+                            assert f!=null;
+                            if(pdc.has(ToolClass.fromNamespaceKey("ElementStrongDefence"))){
+                                DamageType tt;
+                                try{
+                                    tt = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("ElementStrongDefence"),PersistentDataType.STRING));
+                                }catch (Exception _){
+                                    tt = DamageType.PHYSIC;
+                                }
+                                if(t != tt){
+                                    f -= (float)Math.min(1/100f*e.getDamage(),6);
+                                    pdc.set(ToolClass.fromNamespaceKey("Defence"),PersistentDataType.FLOAT,f);
+                                    if(f<=0){
+                                        if(pdc.has(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN)){
+                                            Boolean b = pdc.get(ToolClass.fromNamespaceKey("static"),PersistentDataType.BOOLEAN);
+                                            assert b!=null;
+                                            if(b){
+                                                l.setHealth(0);
+                                                return;
+                                            }
+                                        }else{
+                                            pdc.remove(ToolClass.fromNamespaceKey("ElementStrongDefence"));
+                                            pdc.remove(ToolClass.fromNamespaceKey("defence"));
+                                        }
+                                    }
+                                }
+                                e.setDamage(0);
+                            }
+
+
+                        }
                         health -= (int)Math.ceil(e.getDamage());
                         pdc.set(ToolClass.fromNamespaceKey("health"),PersistentDataType.INTEGER,health);
                         if(health <= 0){
@@ -708,7 +1103,9 @@ public class EntityDamageEventListener implements Listener {
         }
         if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION) {
             if(event.getEntity() instanceof LivingEntity l){
-                ToolClass.Damage(l, source, 70, DamageType.FIRE);
+                if (source != null) {
+                    ToolClass.Damage(l, source, 110, DamageType.FIRE);
+                }
             }
         }
         event.setDamage(0);
@@ -752,7 +1149,9 @@ public class EntityDamageEventListener implements Listener {
             if(arrow.getPersistentDataContainer().has(ToolClass.fromNamespaceKey("ice_skill_arrow"))){
                 if(e.getHitEntity() instanceof LivingEntity l){
                     if(l.getPersistentDataContainer().has(ToolClass.fromNamespaceKey("entity"))){
-                        ToolClass.Damage(l, source, 150, DamageType.ICE);
+                        if (source != null) {
+                            ToolClass.Damage(l, source, 150, DamageType.ICE);
+                        }
                     }
                 }
             }

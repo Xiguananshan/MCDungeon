@@ -1,6 +1,9 @@
 package plugin.xiguananshan.mCDungeon.listeners;
 
 import com.destroystokyo.paper.entity.ai.GoalType;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.UseCooldown;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -14,6 +17,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -56,6 +60,7 @@ public class PlayerUseItemEventListener implements Listener {
         }
         long now_time = System.currentTimeMillis();
         if(e.getItem() != null){
+
             ItemMeta meta = e.getItem().getItemMeta();
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             DamageType t;
@@ -67,6 +72,23 @@ public class PlayerUseItemEventListener implements Listener {
             }
             Integer id = pdc.get(ToolClass.fromNamespaceKey("id"),PersistentDataType.INTEGER);
             Integer skill = pdc.get(ToolClass.fromNamespaceKey("skill"),PersistentDataType.INTEGER);
+            if(id!=null){
+                if(pdc.has(ToolClass.fromNamespaceKey("death_hoe"))){
+                    ItemDisplay display = e.getPlayer().getWorld().spawn(e.getPlayer().getEyeLocation(),ItemDisplay.class);
+                    display.setRotation(0,0);
+                    display.setBillboard(Display.Billboard.FIXED);
+                    display.setItemStack(new ItemStack(Material.IRON_HOE));
+                    display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
+                    Transformation transformation = display.getTransformation();
+                    transformation.getScale().set(0.8);
+                    display.setTransformation(transformation);
+                    Vector vec = e.getPlayer().getEyeLocation().getDirection().normalize().multiply(12f);
+                    e.getPlayer().getWorld().playSound(e.getPlayer().getLocation(),Sound.ENTITY_ARROW_SHOOT,3,1);
+                    new DeadHoeFlyService(display,e.getPlayer(),vec,e.getItem()).runTaskTimer(ToolClass.PLUGIN,0,1);
+                    e.getPlayer().getInventory().setItemInMainHand(new ItemStack(Material.AIR));
+                    e.setCancelled(true);
+                }
+            }
             if(id != null && skill != null){
                 if(e.getPlayer().isSneaking()){
                     PlayerSkillService service = ToolClass.skillServiceMap.get(e.getPlayer().getUniqueId());
@@ -102,6 +124,15 @@ public class PlayerUseItemEventListener implements Listener {
                                 skillService.runTaskTimer(ToolClass.PLUGIN,0,1);
                                 e.getPlayer().getWorld().playSound(e.getPlayer().getLocation(),Sound.ENTITY_LIGHTNING_BOLT_THUNDER,3,1);
 
+                            }
+                            if(pdc.has(ToolClass.fromNamespaceKey("iron_sword"))){
+                                DamageType tt;
+                                try {
+                                    tt = DamageType.valueOf(pdc.get(ToolClass.fromNamespaceKey("element"),PersistentDataType.STRING));
+                                }catch (Exception _){
+                                    tt = DamageType.PHYSIC;
+                                }
+                                ToolClass.IronSwordStruck(e.getPlayer(),tt);
                             }
                             if(pdc.has(ToolClass.fromNamespaceKey("grass_sword"))){
                                 List<Entity> entities = e.getPlayer().getNearbyEntities(4,4,4);
@@ -388,7 +419,7 @@ public class PlayerUseItemEventListener implements Listener {
                             if(ToolClass.Shoot_timer.containsKey(e.getPlayer().getUniqueId())){
                                 if(now_time - ToolClass.Shoot_timer.get(e.getPlayer().getUniqueId()) >= 300){
 
-                                    ToolClass.Shoot(e.getPlayer().getEyeLocation(),e.getPlayer().getWorld(),10f,80, t,e.getPlayer());
+                                    ToolClass.Shoot(e.getPlayer().getEyeLocation(),e.getPlayer().getWorld(),15f,80, t,e.getPlayer());
                                     ToolClass.Shoot_timer.put(e.getPlayer().getUniqueId(),now_time);
 
                                     e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST,1,1);
@@ -450,6 +481,28 @@ public class PlayerUseItemEventListener implements Listener {
 
                 }
 
+            }
+            if(pdc.has(ToolClass.fromNamespaceKey("high"),PersistentDataType.BOOLEAN)){
+                Boolean b = pdc.get(ToolClass.fromNamespaceKey("high"),PersistentDataType.BOOLEAN);
+                assert b != null;
+                b = !b;
+                List<Component> lore = meta.lore();
+                if(lore != null){
+                    lore.set(4,b ? Component.text("当前能态：",NamedTextColor.YELLOW).append(Component.text("高能态",NamedTextColor.RED)) : Component.text("当前能态：",NamedTextColor.YELLOW).append(Component.text("低能态",NamedTextColor.GREEN)));
+                }
+                meta.lore(lore);
+                UseCooldown cooldown = UseCooldown.useCooldown(2.5f).cooldownGroup(Key.key("mcd","unstable_diamond")).build();
+                e.getItem().setData(DataComponentTypes.USE_COOLDOWN,cooldown);
+                if(b){
+                    meta.addEnchant(Enchantment.SHARPNESS,1,true);
+                    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+                }else{
+                    meta.removeEnchant(Enchantment.SHARPNESS);
+                    meta.removeItemFlags(ItemFlag.HIDE_ENCHANTS);
+                }
+                pdc.set(ToolClass.fromNamespaceKey("high"),PersistentDataType.BOOLEAN,b);
+                e.getPlayer().playSound(e.getPlayer(),Sound.BLOCK_ENCHANTMENT_TABLE_USE,3,1);
+                e.getItem().setItemMeta(meta);
             }
 
         }

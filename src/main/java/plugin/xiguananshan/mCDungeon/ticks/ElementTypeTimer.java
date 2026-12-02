@@ -76,6 +76,7 @@ public class ElementTypeTimer extends BukkitRunnable {
                         entity.customName(Component.text("剩余血量",NamedTextColor.YELLOW).append(Component.text(String.valueOf(health),NamedTextColor.RED)));
                     }
                 }
+                entity.setCustomNameVisible(true);
             }
         }
     }

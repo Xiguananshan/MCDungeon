@@ -34,7 +34,7 @@ public class ZombieKingService extends BossService {
     public void run() {
         if(next_skill_ticks <=0 && !in_skill && next_skill == null){
             Random random = new Random();
-            next_skill_ticks = random.nextInt(320)+100;
+            next_skill_ticks = random.nextInt(150)+100;
             next_skill = SkillType.values()[random.nextInt(SkillType.values().length)];
             in_skill = false;
         }

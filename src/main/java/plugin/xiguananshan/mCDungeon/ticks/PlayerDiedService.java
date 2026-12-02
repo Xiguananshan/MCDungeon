@@ -39,6 +39,7 @@ public class PlayerDiedService extends BukkitRunnable {
             return;
         }
         display.text(Component.text(name, NamedTextColor.YELLOW).appendNewline().append(Component.text("救援进度：",NamedTextColor.YELLOW)).append(Component.text(f,NamedTextColor.GREEN)).append(Component.text("%",NamedTextColor.GREEN)));
+        display.teleport(stand.getLocation().clone().add(0,2,0));
         List<Entity> entities = stand.getNearbyEntities(1,1,1);
         boolean flag = false;
         for(Entity entity : entities){

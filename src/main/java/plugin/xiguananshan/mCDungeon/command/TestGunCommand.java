@@ -27,6 +27,12 @@ public class TestGunCommand implements CommandExecutor {
             p.getInventory().addItem(ToolClass.fromItem(ToolClass.HealthContainer));
             p.getInventory().addItem(ToolClass.fromItem(ToolClass.SuperManPotion));
             p.getInventory().addItem(ToolClass.fromItem(ToolClass.SuperManPotionPro));
+            p.getInventory().addItem(ToolClass.fromItem(ToolClass.IronSword));
+            p.getInventory().addItem(ToolClass.fromItem(ToolClass.SmallHealth));
+            p.getInventory().addItem(ToolClass.fromItem(ToolClass.MidHealth));
+            p.getInventory().addItem(ToolClass.fromItem(ToolClass.BigHealth));
+            p.getInventory().addItem(ToolClass.fromItem(ToolClass.DeathHoe));
+            p.getInventory().addItem(ToolClass.fromItem(ToolClass.UnStableDiamond));
         }
         return false;
     }

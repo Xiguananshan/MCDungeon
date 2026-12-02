@@ -3,10 +3,7 @@ package plugin.xiguananshan.mCDungeon.listeners;
 import com.jeff_media.morepersistentdatatypes.DataType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
+import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -43,6 +40,25 @@ public class PlayerRightClickEntityEventListener implements Listener {
                 e.setCancelled(true);
                 return;
             }
+        }
+        if(pdc.has(ToolClass.fromNamespaceKey("outer"))){
+            if(ToolClass.next_players.contains(e.getPlayer().getUniqueId())){
+                ToolClass.next_players.remove(e.getPlayer().getUniqueId());
+                e.getPlayer().sendMessage(Component.text("你已取消准备",NamedTextColor.RED));
+                e.getPlayer().playSound(e.getPlayer(),Sound.BLOCK_NOTE_BLOCK_HARP,3,1);
+            }else{
+                ToolClass.next_players.add(e.getPlayer().getUniqueId());
+                e.getPlayer().sendMessage(Component.text("你已准备前往出口",NamedTextColor.GREEN));
+                e.getPlayer().playSound(e.getPlayer(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,3,1);
+            }
+            e.setCancelled(true);
+            if(ToolClass.next_players.size() >= ToolClass.game_players.size()){
+                for(Player player : Bukkit.getOnlinePlayers()){
+                    player.teleport(new Location(player.getWorld(),0.7f,1f,-2f));
+                }
+                ToolClass.NextRound();
+            }
+            return;
         }
         if(!pdc.has(ToolClass.fromNamespaceKey("shop"))) return;
 

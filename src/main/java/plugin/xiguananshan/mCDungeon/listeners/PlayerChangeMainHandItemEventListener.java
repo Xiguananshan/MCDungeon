@@ -12,7 +12,7 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import plugin.xiguananshan.mCDungeon.ToolClass;
-
+@Deprecated
 public class PlayerChangeMainHandItemEventListener implements Listener {
 
     private boolean isChanging(ItemStack item) {

@@ -49,7 +49,11 @@ public class StoneSkillService extends BukkitRunnable {
 
             ticks--;
             if(ticks<=0){
-                world.getBlockAt(block_pos).setType(Material.AIR);
+                // FallingBlock 已 setCancelDrop(true)，落地不会再生成方块；
+                // 只有这里确实留下了 GOLD_BLOCK 时才清掉，绝不无条件删除地板。
+                if(world.getBlockAt(block_pos).getType() == Material.GOLD_BLOCK){
+                    world.getBlockAt(block_pos).setType(Material.AIR, false);
+                }
                 world.spawnParticle(Particle.BLOCK,core,20,Bukkit.createBlockData(Material.GOLD_BLOCK));
                 world.playSound(core,Sound.BLOCK_STONE_BREAK,1,1);
                 cancel();

@@ -53,6 +53,21 @@ public class DataModifierService extends BukkitRunnable {
     }
 
     /**
+     * 玩家重开/重置属性时清掉所有未结算的 modifier，
+     * 否则旧 modifier 到期还会从重置后的基础值里扣除，导致负数。
+     */
+    public static void ClearPlayer(UUID owner){
+        Iterator<Map.Entry<UUID,DataModify>> itr = ToolClass.modifyMap.entrySet().iterator();
+        while(itr.hasNext()){
+            Map.Entry<UUID,DataModify> entry = itr.next();
+            if(owner.equals(entry.getValue().owner)){
+                ToolClass.modified.remove(entry.getKey());
+                itr.remove();
+            }
+        }
+    }
+
+    /**
      * 所有暴击率/暴击伤害数据都在 ToolClass.player_float_data 中，
      * 不再依赖玩家 PDC，因此玩家退出重进不会丢失基础值。
      */
