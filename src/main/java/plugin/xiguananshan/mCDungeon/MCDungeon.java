@@ -30,6 +30,7 @@ public final class MCDungeon extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PlayerConsumeEventListener(),this);
         getServer().getPluginManager().registerEvents(new ShopDisplayLoadListener(),this);
         getServer().getPluginManager().registerEvents(new WitchThrowPotionEventListener(),this);
+        getServer().getPluginManager().registerEvents(new CubeMobSplitListener(),this);
         getCommand("test").setExecutor(new TestCommand());
         getCommand("test_gun").setExecutor(new TestGunCommand());
         getCommand("generate").setExecutor(new GenerateTestCommand());

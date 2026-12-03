@@ -1943,6 +1943,7 @@ public class ToolClass {
    public static void Start(){
       ToolClass.gaming = true;
       ToolClass.round = 1;
+      PlayerGameService.boss.clear();
       died_players = new HashSet<>();
       next_players = new HashSet<>();
       un_relief_players = new HashMap<>();
@@ -1976,17 +1977,6 @@ public class ToolClass {
       World world = Bukkit.getWorld("world");
       if(world != null){
          clearNonPlayerEntities(world);
-         Bukkit.getScheduler().runTaskLater(PLUGIN, () -> {
-            World w = Bukkit.getWorld("world");
-            if(w == null){
-               return;
-            }
-            for(Entity entity : w.getEntities()){
-               if(!(entity instanceof Player)){
-                  entity.remove();
-               }
-            }
-         }, 1L);
       }
       List<Player> players = new ArrayList<>();
       for(UUID uuid : game_players) {

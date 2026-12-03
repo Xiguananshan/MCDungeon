@@ -1,6 +1,8 @@
 package plugin.xiguananshan.mCDungeon.boss;
 
+import com.jeff_media.morepersistentdatatypes.DataType;
 import org.bukkit.*;
+
 import org.bukkit.craftbukkit.entity.CraftZombie;
 import org.bukkit.entity.*;
 
@@ -17,6 +19,7 @@ import plugin.xiguananshan.mCDungeon.ticks.BossService;
 import plugin.xiguananshan.mCDungeon.ticks.LavaKingHealService;
 
 import java.util.List;
+
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -68,7 +71,7 @@ public class LavaKingService extends BossService {
         }
         if(next_skill_ticks<=0 && next_skill != null && !in_skill){
             in_skill = true;
-            new HealService(this).runTaskTimer(ToolClass.PLUGIN,0,1);
+            new SpawnService(this).runTaskTimer(ToolClass.PLUGIN,0,1);
             next_skill = null;
         }
         super.run();
@@ -129,6 +132,40 @@ public class LavaKingService extends BossService {
             service.getEntity().getWorld().playSound(service.getEntity().getLocation(), Sound.ENTITY_MAGMA_CUBE_DEATH,4,1);
             service.in_skill = false;
             cancel();
+        }
+    }
+    static class SpawnService extends BukkitRunnable{
+        private final LavaKingService service;
+        private int spawn_tick;
+        public SpawnService(LavaKingService service){
+            this.service = service;
+            spawn_tick = 60;
+        }
+        @Override
+        public void run() {
+            LivingEntity entity = service.getEntity();
+            if(!entity.isValid()){
+                cancel();
+                return;
+            }
+            entity.setAI(false);
+            if(spawn_tick%20 == 0){
+                ToolClass.fillCubeWithParticles(entity.getWorld(), entity.getLocation(),2,25,Particle.ANGRY_VILLAGER);
+            }
+            spawn_tick --;
+            if(spawn_tick<=0){
+                for(int i = 0;i<4;i++){
+                    MagmaCube cube = (MagmaCube) ToolClass.SummonEntity(service.getEntity().getWorld(),service.getEntity().getLocation(),true,800,MagmaCube.class);
+                    cube.setSize(2);
+                    cube.getPersistentDataContainer().set(ToolClass.fromNamespaceKey("LavaKingSpawn"),PersistentDataType.BOOLEAN,true);
+                    cube.getPersistentDataContainer().set(ToolClass.fromNamespaceKey("all_defence"), DataType.STRING_ARRAY,new String[]{"FIRE"});
+                    cube.getPersistentDataContainer().set(ToolClass.fromNamespaceKey("element_entity"),PersistentDataType.STRING,"FIRE");
+                    cube.getPersistentDataContainer().set(ToolClass.fromNamespaceKey("max_health"),PersistentDataType.INTEGER,800);
+                }
+                entity.setAI(true);
+                service.in_skill = false;
+                cancel();
+            }
         }
     }
 

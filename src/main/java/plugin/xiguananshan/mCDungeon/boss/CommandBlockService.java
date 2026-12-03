@@ -176,6 +176,7 @@ public class CommandBlockService extends BossService {
                         p.setHealth(0);
                     }
                 }
+                service.getEntity().getPersistentDataContainer().remove(ToolClass.fromNamespaceKey("NearProtect"));
                 service.in_skill = false;
                 service.getEntity().setAI(true);
                 cancel();
